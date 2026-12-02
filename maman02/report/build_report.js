@@ -33,6 +33,20 @@ const t1h = readJson("task1_cnn", "history.json");
 const t2o = readJson("task1_overfit", "summary.json");
 const t2oh = readJson("task1_overfit", "history.json");
 
+// task 2
+const arch = readJson("task2_arch", "summary.json");
+const stages = (() => {
+  const lines = fs.readFileSync(path.join(OUT, "task2_arch", "stages.csv"), "utf8").trim().split(/\r?\n/);
+  const head = lines[0].split(",");
+  return lines.slice(1).map((l) => Object.fromEntries(l.split(",").map((v, i) => [head[i], v])));
+})();
+const cmp = readJson("task2_compare", "compare.json");
+const CNN = cmp["my CNN"], FULL = cmp["MobileNetV2 fine-tuned"], HEAD = cmp["MobileNetV2 head only"];
+const T2_EPOCHS = FULL.epochs;
+const T23_WIDTHS = [2.4, 1.6, 2.0, 2.0];   // both tables of 2.3 have the same width
+const errors = (m) => m.confusion_matrix[0][1] + m.confusion_matrix[1][0];
+const minutes = (m) => f(m.train_time_s / 60, 1) + " דקות";
+
 // the biggest jump of the val loss after the first epochs
 const spikeEpoch = (h) => {
   let best = 5;
@@ -103,10 +117,10 @@ function para(content, opts = {}) {
   });
 }
 
-function li(content) {
+function li(content, level = 0) {
   return new Paragraph({
     bidirectional: true,
-    numbering: { reference: "bullets", level: 0 },
+    numbering: { reference: "bullets", level },
     spacing: { after: 60, line: 276 },
     children: flat(content),
   });
@@ -222,6 +236,9 @@ add(
     ["task0_data.py", "הכנת הנתונים"],
     ["task1_cnn.py", "1.1"],
     ["task1_overfit.py", "1.2"],
+    ["task2_arch.py", "2.1"],
+    ["task2_transfer.py", "2.2"],
+    ["task2_compare.py", "2.3"],
   ], [3.2, 1.6]),
   para(""),
 
@@ -365,6 +382,112 @@ add(
   li("להתחיל ממשקלות של רשת שאומנה מראש, כלומר transfer learning. זה מה שנעשה במשימה 2."),
 );
 
+// ---------------------------------------------------------------- task 2
+
+const xs = (s) => s.replace(/x/g, "×");
+add(
+  pageBreak(),
+  heading("משימה 2 - Transfer Learning", HeadingLevel.HEADING_1),
+
+  heading("2.1 בחירת ארכיטקטורה", HeadingLevel.HEADING_2),
+  li("בחרתי ב-MobileNetV2 של torchvision עם המשקלות IMAGENET1K_V1. אחרי החלפת ראש הסיווג יש לה " + int(arch.params_finetuned) + " פרמטרים, קרוב לרשת שלי עם " + int(arch.params_my_cnn) + "."),
+  li("הבלוק הבסיסי נקרא inverted residual, ויש בו שלוש שכבות:"),
+  li("קונבולוציה 1×1 שמרחיבה את מספר הערוצים פי t.", 1),
+  li("קונבולוציה 3×3 מסוג depthwise, שעובדת על כל ערוץ בנפרד.", 1),
+  li("קונבולוציה 1×1 שמצמצמת חזרה את מספר הערוצים, בלי ReLU אחריה.", 1),
+  li("כשה-stride הוא 1 ומספר הערוצים לא משתנה, יש חיבור מעקף כמו ב-ResNet."),
+  li("את הטבלה הוצאתי מהרשת עצמה: העברתי תמונה של 224×224 ושמרתי את גודל הפלט של כל בלוק."),
+  table(["בלוקים", "סוג", "t", "stride", "גודל הפלט", "פרמטרים"],
+    stages.map((r) => [r.blocks, r.type === "inverted residual" ? r.n + " inverted residual" : xs(r.type),
+      r.t || "-", r.stride, xs(r.out), int(r.params)]),
+    [0.9, 2.0, 0.5, 0.7, 1.4, 1.1]),
+  para("כך ש-t הוא פקטור ההרחבה של הבלוק."),
+  label("1. שלבי הקונבולוציה העיקריים"),
+  li("conv 3×3 בהתחלה, אחריו 17 בלוקי inverted residual בשבעה שלבים (16, 24, 32, 64, 96, 160 ו-320 ערוצים), ובסוף conv 1×1 ל-1280 ערוצים."),
+  label("2. פעולות downsampling"),
+  li("אין pooling באמצע הרשת. ההקטנה נעשית בקונבולוציות עם stride 2 בבלוקים " + arch.downsampling_blocks.join(", ") + ". בכל אחד מהם הגודל יורד בחצי: מ-224 ל-112, 56, 28, 14 ובסוף 7."),
+  label("3. ראש הסיווג"),
+  li("global average pooling, אחריו Dropout עם p=0.2 ושכבה לינארית מ-1280 ל-1000 מחלקות של ImageNet. לשכבה הזו לבד יש " + int(arch.params_classifier) + " פרמטרים, יותר משליש מכל הרשת."),
+  li("לסיווג חתול/כלב החלפתי אותה בשכבה לינארית מ-1280 ל-1, כמו ברשת שלי."),
+  label("4. ממדי מפת המאפיינים האחרונה"),
+  li(xs(arch.last_feature_map) + " לפני ה-pooling."),
+  label("5. מספר הפרמטרים"),
+  li(int(arch.params_total) + " ברשת המקורית: " + int(arch.params_features) + " בחלק הקונבולוציה ו-" + int(arch.params_classifier) + " בראש. עם הראש החדש: " + int(arch.params_finetuned) + "."),
+
+  pageBreak(),
+  heading("2.2 התאמת המודל", HeadingLevel.HEADING_2),
+  li("עשיתי שתי ריצות, עם אותם נתונים, augmentation ו-batch size של 64 כמו ב-1.1:"),
+  table(["", "רק הראש", "כל הרשת"], [
+    ["שכבות שמתאמנות", "השכבה האחרונה בלבד", "כל השכבות"],
+    ["פרמטרים שמתאמנים", int(HEAD.params_trained), int(FULL.params_trained)],
+    ["learning rate", "0.001", "0.001 לראש, 0.0001 לשאר"],
+    ["weight decay", "0.01", "0.01"],
+    ["epochs", String(T2_EPOCHS), String(T2_EPOCHS)],
+  ], [2.2, 2.0, 2.6]),
+  para(""),
+  li("בשתיהן AdamW ו-learning rate שיורד ב-cosine. כמו ב-1.1, המשקלות שנבחרו הם מה-epoch עם ה-loss הנמוך בולידציה."),
+  li("לשכבות שכבר אומנו נתתי learning rate קטן פי 10, כדי לא להרוס את מה שהן למדו על ImageNet."),
+  li("כשה-backbone קפוא, גם שכבות ה-BatchNorm שלו נשארות במצב eval, כך שהסטטיסטיקות שלהן לא משתנות."),
+  li("הסתפקתי ב-" + T2_EPOCHS + " epochs במקום 50 כי הרשת מתחילה ממשקלות טובים ומתכנסת מהר. בפועל ה-epoch הטוב ביותר בולידציה היה " + FULL.best_epoch + " בריצה המלאה."),
+  images(["task2_full/curves.png"], 620),
+  caption("איור " + figNo() + ": עקומות ה-loss וה-accuracy של MobileNetV2 כשכל הרשת מתאמנת."),
+
+  heading("2.3 השוואה לרשת שלי", HeadingLevel.HEADING_2),
+  images(["task2_compare/roc.png", "task2_compare/pr.png"], 300),
+  caption("איור " + figNo() + ": משמאל עקומות ROC ומימין עקומות Precision-Recall של שלושת המודלים על ה-test."),
+  table(["מדד", "הרשת שלי", "MobileNetV2 כל הרשת", "MobileNetV2 רק הראש"], [
+    ["Accuracy", pct(CNN.accuracy, 2), pct(FULL.accuracy, 2), pct(HEAD.accuracy, 2)],
+    ["Precision", pct(CNN.precision, 2), pct(FULL.precision, 2), pct(HEAD.precision, 2)],
+    ["Recall", pct(CNN.recall, 2), pct(FULL.recall, 2), pct(HEAD.recall, 2)],
+    ["F1", f(CNN.f1, 4), f(FULL.f1, 4), f(HEAD.f1, 4)],
+    ["ROC-AUC", f(CNN.roc_auc, 4), f(FULL.roc_auc, 4), f(HEAD.roc_auc, 4)],
+    ["Average Precision", f(CNN.average_precision, 4), f(FULL.average_precision, 4), f(HEAD.average_precision, 4)],
+    ["טעויות מתוך " + int(t1.n_test), String(errors(CNN)), String(errors(FULL)), String(errors(HEAD))],
+  ], T23_WIDTHS),
+  para(""),
+  table(["מה נמדד", "הרשת שלי", "MobileNetV2 כל הרשת", "MobileNetV2 רק הראש"], [
+    ["פרמטרים", int(CNN.params), int(FULL.params), int(HEAD.params)],
+    ["FLOPs לתמונה", f(CNN.flops / 1e9, 2) + " G", f(FULL.flops / 1e9, 2) + " G", f(HEAD.flops / 1e9, 2) + " G"],
+    ["epochs", String(CNN.epochs), String(FULL.epochs), String(HEAD.epochs)],
+    ["זמן אימון", minutes(CNN), minutes(FULL), minutes(HEAD)],
+    ["זמן ממוצע ל-epoch", f(CNN.mean_epoch_s, 1) + " שניות", f(FULL.mean_epoch_s, 1) + " שניות", f(HEAD.mean_epoch_s, 1) + " שניות"],
+    ["זיכרון GPU מקסימלי", f(CNN.peak_gpu_mem_mb, 0) + " MB", f(FULL.peak_gpu_mem_mb, 0) + " MB", f(HEAD.peak_gpu_mem_mb, 0) + " MB"],
+    ["ולידציה אחרי epoch 1", pct(CNN.val_acc_epoch1), pct(FULL.val_acc_epoch1), pct(HEAD.val_acc_epoch1)],
+    ["epoch ראשון עם 94%", String(CNN.first_epoch_val_acc_94), String(FULL.first_epoch_val_acc_94), String(HEAD.first_epoch_val_acc_94)],
+  ], T23_WIDTHS),
+  para(""),
+  images(["task2_compare/convergence.png"], 620),
+  caption("איור " + figNo() + ": ה-loss וה-accuracy של שלושת המודלים. קו מלא הוא ולידציה, קו מקווקו הוא אימון."),
+
+  label("1. ביצועי הרשת שאומנה מראש לעומת הרשת שלי"),
+  li("MobileNetV2 טובה יותר בכל המדדים: accuracy של " + pct(FULL.accuracy, 2) + " מול " + pct(CNN.accuracy, 2) + ", ו-" + errors(FULL) + " טעויות על ה-test במקום " + errors(CNN) + "."),
+  li("גם כשמאמנים רק את הראש, " + int(HEAD.params_trained) + " פרמטרים, מתקבל " + pct(HEAD.accuracy, 2) + "."),
+
+  label("2. האם הרשת שאומנה מראש התכנסה מהר יותר"),
+  li("כן, הרבה יותר. אחרי epoch אחד ה-accuracy בולידציה כבר " + pct(FULL.val_acc_epoch1) + ", ואצל הרשת שלי " + pct(CNN.val_acc_epoch1) + ". הרשת שלי הגיעה ל-94% רק ב-epoch " + CNN.first_epoch_val_acc_94 + "."),
+  li("גם זמן האימון קצר יותר: " + minutes(FULL) + " מול " + minutes(CNN) + ". זה מכיוון שצריך פחות epochs, כי זמן ה-epoch כמעט זהה."),
+
+  label("3. האם ROC ו-PR הראו הבדלים שלא רואים ב-accuracy"),
+  li("ההבדל בין הרשת שלי ל-MobileNetV2 רואים כבר ב-accuracy. העקומות מראות שהוא לא תלוי בסף: ה-AUC הוא " + f(CNN.roc_auc, 4) + " מול " + f(FULL.roc_auc, 4) + ", כלומר MobileNetV2 גם מדרגת את התמונות כמעט בלי טעויות."),
+  li("בין שתי הריצות של MobileNetV2 ה-accuracy שונה, " + pct(HEAD.accuracy, 2) + " ו-" + pct(FULL.accuracy, 2) + ", אבל ה-AUC כמעט זהה. אני חושב שרוב ההבדל הוא בסף 0.5: בריצה של רק הראש " + HEAD.confusion_matrix[0][1] + " חתולים נקראו כלב, ובריצה המלאה רק " + FULL.confusion_matrix[0][1] + ", והסדר של הציונים כמעט אותו דבר. את זה רואים רק בעקומות."),
+  li("ה-AP קרוב ל-1 בכל המודלים, גם כי רוב התמונות הן כלבים. לכן עקומת ה-PR פחות מבדילה כאן בין המודלים מעקומת ה-ROC."),
+
+  label("4. ההבדל במורכבות החישובית"),
+  li("ל-MobileNetV2 יש פחות פרמטרים, " + int(FULL.params) + " מול " + int(CNN.params) + ", וכמעט חצי FLOPs: " + f(FULL.flops / 1e9, 2) + "G מול " + f(CNN.flops / 1e9, 2) + "G. הסיבה היא קונבולוציות depthwise: כל פילטר 3×3 עובד על ערוץ אחד, ולא על כל הערוצים כמו אצלי."),
+  li("לעומת זאת באימון של כל הרשת היא צרכה פי " + f(FULL.peak_gpu_mem_mb / CNN.peak_gpu_mem_mb, 1) + " זיכרון GPU: " + f(FULL.peak_gpu_mem_mb, 0) + " MB מול " + f(CNN.peak_gpu_mem_mb, 0) + " MB. באימון צריך לשמור את הפלט של כל שכבה בשביל ה-backpropagation, ובגלל ההרחבה פי 6 בכל בלוק הפלטים של MobileNetV2 גדולים. ספרתי אותם: לתמונה אחת כל השכבות שלה מוציאות " + f(arch.layer_outputs_finetuned / 1e6, 1) + " מיליון מספרים, ואצלי " + f(arch.layer_outputs_my_cnn / 1e6, 1) + " מיליון, פי " + f(arch.layer_outputs_finetuned / arch.layer_outputs_my_cnn, 1) + ". זה קרוב ליחס בזיכרון."),
+  li("כשמאמנים רק את הראש לא צריך לשמור את הפלטים של השכבות הקפואות, והזיכרון יורד ל-" + f(HEAD.peak_gpu_mem_mb, 0) + " MB."),
+  li("זמן ה-epoch כמעט זהה בכל המודלים, למרות ההבדל ב-FLOPs. כנראה קריאת התמונות היא מה שקובע כאן את הזמן."),
+
+  label("5. יתרונות וחסרונות של רשת שאומנה מראש"),
+  li("יתרונות: דיוק גבוה יותר, התכנסות מהירה, צריך מעט נתונים ומעט epochs, ופחות overfitting."),
+  li("חסרונות: הארכיטקטורה והקלט קבועים, כולל גודל התמונה והנרמול של ImageNet. אימון של כל הרשת יכול לדרוש יותר זיכרון. והתועלת תלויה בכמה המשימה דומה ל-ImageNet. אצלנו הדמיון גדול, כי ב-ImageNet יש הרבה גזעי כלבים וחתולים, ובתחום שונה מאוד, כמו תמונות רפואיות, אני מצפה ליתרון קטן יותר."),
+
+  label("6. למה מאפיינים מ-ImageNet עוזרים לסווג חתולים וכלבים"),
+  li("השכבות הראשונות לומדות דברים כלליים כמו קצוות, צבעים ומרקמים, שמתאימים לכל תמונה."),
+  li("השכבות העמוקות לומדות חלקים כמו עיניים, אוזניים, אף ופרווה. ב-ImageNet יש כ-120 גזעי כלבים וכמה סוגי חתולים, אז הרשת כבר למדה בדיוק את ההבדלים שצריך כאן."),
+  li("רואים את זה בריצה של רק הראש: שכבה לינארית אחת מעל המאפיינים הקפואים מספיקה ל-" + pct(HEAD.accuracy, 2) + "."),
+);
+
 // ---------------------------------------------------------------- document
 
 const headingStyle = (id, name, size, before, outline) => ({
@@ -385,8 +508,10 @@ const doc = new Document({
   numbering: {
     config: [{
       reference: "bullets",
-      levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT,
-        style: { paragraph: { indent: { left: 360, hanging: 260 } } } }],
+      // three levels, so Tab in Word can indent a bullet
+      levels: ["•", "◦", "▪"].map((text, level) => ({ level, format: LevelFormat.BULLET, text,
+        alignment: AlignmentType.LEFT,
+        style: { paragraph: { indent: { left: 360 + 360 * level, hanging: 260 } } } })),
     }],
   },
   sections: [{

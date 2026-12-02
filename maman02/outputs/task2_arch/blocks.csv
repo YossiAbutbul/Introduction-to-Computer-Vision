@@ -1,0 +1,20 @@
+index,type,t,stride,skip,c_in,c_out,out_h,out_w,params
+0,conv 3x3,,2,False,3,32,112,112,928
+1,inverted residual,1,1,False,32,16,112,112,896
+2,inverted residual,6,2,False,16,24,56,56,5136
+3,inverted residual,6,1,True,24,24,56,56,8832
+4,inverted residual,6,2,False,24,32,28,28,10000
+5,inverted residual,6,1,True,32,32,28,28,14848
+6,inverted residual,6,1,True,32,32,28,28,14848
+7,inverted residual,6,2,False,32,64,14,14,21056
+8,inverted residual,6,1,True,64,64,14,14,54272
+9,inverted residual,6,1,True,64,64,14,14,54272
+10,inverted residual,6,1,True,64,64,14,14,54272
+11,inverted residual,6,1,False,64,96,14,14,66624
+12,inverted residual,6,1,True,96,96,14,14,118272
+13,inverted residual,6,1,True,96,96,14,14,118272
+14,inverted residual,6,2,False,96,160,7,7,155264
+15,inverted residual,6,1,True,160,160,7,7,320000
+16,inverted residual,6,1,True,160,160,7,7,320000
+17,inverted residual,6,1,False,160,320,7,7,473920
+18,conv 1x1,,1,False,320,1280,7,7,412160

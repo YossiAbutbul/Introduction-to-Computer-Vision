@@ -9,8 +9,9 @@ import numpy as np
 from sklearn import metrics as skm
 
 
-def learning_curves(hist, path, title="", mark_label=None):
-    """Loss and accuracy of train and val per epoch, best epoch marked."""
+def learning_curves(hist, path, title="", mark_label=None, phase_epoch=None):
+    """Loss and accuracy of train and val per epoch, best epoch marked.
+    phase_epoch: first epoch of a second training phase (drawn as a dotted line)."""
     ep = np.arange(1, len(hist["train_loss"]) + 1)
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     for ax, key, name in ((axes[0], "loss", "loss"), (axes[1], "acc", "accuracy")):
@@ -20,6 +21,9 @@ def learning_curves(hist, path, title="", mark_label=None):
             text = mark_label or "best val loss"
             ax.axvline(hist["best_epoch"], color="gray", ls="--", lw=1,
                        label=f"{text} (epoch {hist['best_epoch']})")
+        if phase_epoch:
+            ax.axvline(phase_epoch - 0.5, color="black", ls=":", lw=1,
+                       label=f"backbone unfrozen (epoch {phase_epoch})")
         ax.set_xlabel("epoch")
         ax.set_ylabel(name)
         ax.grid(alpha=0.3)
@@ -78,4 +82,43 @@ def roc_pr(curves, path_roc, path_pr):
     ax.legend(loc="lower left")
     fig.tight_layout()
     fig.savefig(path_pr, dpi=150)
+    plt.close(fig)
+
+
+def confusion_big(cm, names, path, title=""):
+    """Confusion matrix of many classes. Colour = fraction of the true class,
+    numbers are shown only off the diagonal (the mistakes)."""
+    cm = np.asarray(cm)
+    frac = cm / np.maximum(cm.sum(1, keepdims=True), 1)
+    n = len(names)
+    fig, ax = plt.subplots(figsize=(14, 13))
+    ax.imshow(frac, cmap="Blues", vmin=0, vmax=1)
+    for i in range(n):
+        for j in range(n):
+            if i != j and cm[i, j] > 0:
+                ax.text(j, i, cm[i, j], ha="center", va="center", fontsize=6, color="red")
+    ax.set_xticks(range(n), names, rotation=90, fontsize=7)
+    ax.set_yticks(range(n), names, fontsize=7)
+    ax.set_xlabel("predicted")
+    ax.set_ylabel("true")
+    ax.set_title(title)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
+def mistakes_grid(items, img_dir, path, cols=4):
+    """items: list of (image name, true name, predicted name, probability)."""
+    from PIL import Image
+    rows = int(np.ceil(len(items) / cols))
+    fig, axes = plt.subplots(rows, cols, figsize=(3.2 * cols, 3.4 * rows))
+    for ax in np.ravel(axes):
+        ax.axis("off")
+    for ax, (name, true, pred, p) in zip(np.ravel(axes), items):
+        img = Image.open(img_dir / f"{name}.jpg").convert("RGB")
+        img.thumbnail((300, 300))
+        ax.imshow(img)
+        ax.set_title(f"true: {true}\npred: {pred} ({p:.2f})", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
     plt.close(fig)

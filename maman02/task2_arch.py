@@ -21,6 +21,23 @@ def n_params(m):
     return sum(p.numel() for p in m.parameters())
 
 
+def layer_outputs(model):
+    """How many numbers all the layers output for one 224x224 image.
+    In training these outputs are kept for backpropagation, so this is a
+    rough measure of the activation memory."""
+    total = 0
+
+    def hook(m, x, y):
+        nonlocal total
+        total += y.numel()
+    hooks = [m.register_forward_hook(hook) for m in model.modules() if not list(m.children())]
+    model.train()
+    model(torch.zeros(2, 3, 224, 224))   # 2 images, BatchNorm needs more than 1 in train mode
+    for h in hooks:
+        h.remove()
+    return total // 2
+
+
 def block_info(i, block, out_shape):
     """One row of the table for features[i]."""
     if isinstance(block, InvertedResidual):
@@ -90,6 +107,8 @@ def main():
         "flops_finetuned": count_flops(PretrainedMobileNet(n_out=1, pretrained=False)),
         "params_my_cnn": count_params(PetCNN(n_out=1)),
         "flops_my_cnn": count_flops(PetCNN(n_out=1)),
+        "layer_outputs_finetuned": layer_outputs(PretrainedMobileNet(n_out=1, pretrained=False)),
+        "layer_outputs_my_cnn": layer_outputs(PetCNN(n_out=1)),
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=1))
     (out / "model.txt").write_text(str(net))

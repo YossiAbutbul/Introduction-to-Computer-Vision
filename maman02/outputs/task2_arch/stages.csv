@@ -1,0 +1,10 @@
+blocks,type,t,n,stride,c_out,out,params
+0,conv 3x3,,1,2,32,112x112x32,928
+1,inverted residual,1,1,1,16,112x112x16,896
+2-3,inverted residual,6,2,2,24,56x56x24,13968
+4-6,inverted residual,6,3,2,32,28x28x32,39696
+7-10,inverted residual,6,4,2,64,14x14x64,183872
+11-13,inverted residual,6,3,1,96,14x14x96,303168
+14-16,inverted residual,6,3,2,160,7x7x160,795264
+17,inverted residual,6,1,1,320,7x7x320,473920
+18,conv 1x1,,1,1,1280,7x7x1280,412160

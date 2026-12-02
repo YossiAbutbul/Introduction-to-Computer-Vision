@@ -1,0 +1,21 @@
+{
+ "params_total": 3504872,
+ "params_features": 2223872,
+ "params_classifier": 1281000,
+ "classifier": "Sequential(\n  (0): Dropout(p=0.2, inplace=False)\n  (1): Linear(in_features=1280, out_features=1000, bias=True)\n)",
+ "last_feature_map": "7x7x1280",
+ "downsampling_blocks": [
+  0,
+  2,
+  4,
+  7,
+  14
+ ],
+ "flops_imagenet_head": 601548544,
+ "params_finetuned": 2225153,
+ "flops_finetuned": 598991104,
+ "params_my_cnn": 2804577,
+ "flops_my_cnn": 1100661248,
+ "layer_outputs_finetuned": 19463297,
+ "layer_outputs_my_cnn": 5231617
+}

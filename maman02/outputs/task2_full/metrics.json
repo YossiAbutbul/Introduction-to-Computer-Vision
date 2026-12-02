@@ -1,0 +1,27 @@
+{
+ "accuracy": 0.994548923412374,
+ "precision": 0.9947833065810594,
+ "recall": 0.997184231697506,
+ "f1": 0.9959823222177582,
+ "roc_auc": 0.9998068643405608,
+ "average_precision": 0.9999076974010951,
+ "confusion_matrix": [
+  [
+   1170,
+   13
+  ],
+  [
+   7,
+   2479
+  ]
+ ],
+ "n_test": 3669,
+ "params": 2225153,
+ "params_trained": 2225153,
+ "flops": 598991104,
+ "best_epoch": 5,
+ "epochs": 15,
+ "train_time_s": 202.88787961006165,
+ "peak_gpu_mem_mb": 2508.47607421875,
+ "gpu": "Tesla T4"
+}
