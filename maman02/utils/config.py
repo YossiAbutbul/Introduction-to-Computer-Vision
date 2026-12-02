@@ -7,10 +7,10 @@ from pathlib import Path
 
 MAMAN_DIR = Path(__file__).resolve().parent.parent
 
-# where the dataset is (on Colab: /content/data)
+# where the dataset is (on Kaggle: /tmp/data)
 DATA_ROOT = Path(os.environ.get("PETS_ROOT", MAMAN_DIR / "data"))
 
-# where results are saved (on Colab: a folder in Google Drive)
+# where results are saved (on Kaggle: /kaggle/working/outputs)
 OUT_ROOT = Path(os.environ.get("OUT_ROOT", MAMAN_DIR / "outputs"))
 
 # train/val split: 20% of every breed goes to validation

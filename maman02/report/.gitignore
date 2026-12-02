@@ -5,3 +5,4 @@ node_modules/
 report.docx
 # the submission ZIP has the report with my name and ID
 *.zip
+report_*.docx

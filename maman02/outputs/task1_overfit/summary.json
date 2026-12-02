@@ -19,5 +19,5 @@
  "best_val_acc": 0.7228260869565217,
  "best_val_acc_epoch": 16,
  "first_epoch_train_acc_1": 28,
- "train_time_s": 208.74162483215332
+ "train_time_s": 207.24392294883728
 }
