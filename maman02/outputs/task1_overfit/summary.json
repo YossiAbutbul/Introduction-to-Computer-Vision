@@ -1,0 +1,23 @@
+{
+ "train_images": 370,
+ "epochs": 60,
+ "batch": 32,
+ "lr": 0.001,
+ "overfit_start_epoch": 7,
+ "at_start": {
+  "train_loss": 0.5639613090334712,
+  "train_acc": 0.7027027027027027,
+  "val_loss": 0.5998239581999572,
+  "val_acc": 0.6875
+ },
+ "at_end": {
+  "train_loss": 0.0029371969774680063,
+  "train_acc": 1.0,
+  "val_loss": 1.7451268175373906,
+  "val_acc": 0.6739130434782609
+ },
+ "best_val_acc": 0.7228260869565217,
+ "best_val_acc_epoch": 16,
+ "first_epoch_train_acc_1": 28,
+ "train_time_s": 208.74162483215332
+}
