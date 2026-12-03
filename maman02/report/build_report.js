@@ -289,7 +289,7 @@ const nCat = cm[0][0] + cm[0][1], nDog = cm[1][0] + cm[1][1];
 const best = t1h.best_epoch;
 
 add(
-  heading("משימה 1.1 - רשת קונבולוציה מאפס, חתול או כלב", HeadingLevel.HEADING_1),
+  heading("משימה 1.1:", HeadingLevel.HEADING_1),
 
   heading("הארכיטקטורה", HeadingLevel.HEADING_2),
   li("בניתי רשת בסגנון ResNet קטן: stem שמקטין את התמונה פי 4, ארבעה שלבים של residual blocks, וראש סיווג."),
@@ -359,7 +359,7 @@ add(
 
 const st = t2o.at_start, en = t2o.at_end;
 add(
-  heading("משימה 1.2 - הדגמת overfitting", HeadingLevel.HEADING_1),
+  heading("משימה 1.2:", HeadingLevel.HEADING_1),
   li("השתמשתי באותה רשת בדיוק, עם " + int(t1.params) + " פרמטרים, ושיניתי רק את הגדרות האימון:"),
   table(["", "1.1", "1.2"], [
     ["תמונות אימון", int(nTrain), int(t2o.train_images) + ", 10 מכל גזע"],
@@ -410,7 +410,7 @@ add(
 const xs = (s) => s.replace(/x/g, "×");
 add(
   pageBreak(),
-  heading("משימה 2 - Transfer Learning", HeadingLevel.HEADING_1),
+  heading("משימה 2:", HeadingLevel.HEADING_1),
 
   heading("2.1 בחירת ארכיטקטורה", HeadingLevel.HEADING_2),
   li("בחרתי ב-MobileNetV2 של torchvision עם המשקלות IMAGENET1K_V1. אחרי החלפת ראש הסיווג יש לה " + int(arch.params_finetuned) + " פרמטרים, קרוב לרשת שלי עם " + int(arch.params_my_cnn) + "."),
@@ -517,7 +517,7 @@ const P1 = t3.phase1_epochs, EP3 = t3.epochs;
 const lastI = EP3 - 1;
 add(
   pageBreak(),
-  heading("משימה 3 - סיווג לסוגי חתולים וכלבים", HeadingLevel.HEADING_1),
+  heading("משימה 3:", HeadingLevel.HEADING_1),
 
   heading("3.1 התאמת המודל", HeadingLevel.HEADING_2),
   li("לקחתי את MobileNetV2 שאימנתי במשימה 2.2 לחתול/כלב והחלפתי רק את השכבה האחרונה: במקום פלט אחד יש 37 פלטים, אחד לכל גזע. שאר הרשת לא השתנתה."),

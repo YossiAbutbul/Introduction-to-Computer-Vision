@@ -1,0 +1,7 @@
+# ran on Kaggle (Python 3, GPU T4) with the packages that come with it
+torch
+torchvision
+scikit-learn
+numpy
+matplotlib
+pillow
