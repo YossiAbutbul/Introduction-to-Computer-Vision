@@ -47,6 +47,28 @@ const T23_WIDTHS = [2.4, 1.6, 2.0, 2.0];   // both tables of 2.3 have the same w
 const errors = (m) => m.confusion_matrix[0][1] + m.confusion_matrix[1][0];
 const minutes = (m) => f(m.train_time_s / 60, 1) + " דקות";
 
+// task 3
+const t3 = readJson("task3_binary", "metrics.json");
+const t3h = readJson("task3_binary", "history.json");
+const t3i = readJson("task3_imagenet", "metrics.json");
+const t3ih = readJson("task3_imagenet", "history.json");
+const t3names = fs.readFileSync(path.join(OUT, "task3_binary", "per_class.csv"), "utf8").trim().split(/\r?\n/)
+  .slice(1).map((l) => l.split(",")[0]);
+const isCat = (name) => name[0] === name[0].toUpperCase();   // cat breeds start with a capital letter
+// all mistakes, and mistakes between a cat breed and a dog breed
+const countErrors = (task) => {
+  const cm = fs.readFileSync(path.join(OUT, task, "confusion.csv"), "utf8").trim().split(/\r?\n/)
+    .map((l) => l.split(",").map(Number));
+  let err = 0, cross = 0;
+  cm.forEach((row, i) => row.forEach((v, j) => {
+    if (i !== j) { err += v; if (isCat(t3names[i]) !== isCat(t3names[j])) cross += v; }
+  }));
+  return [err, cross];
+};
+const [t3err, t3cross] = countErrors("task3_binary");
+const [, t3icross] = countErrors("task3_imagenet");
+const sp = (n) => n.replace(/_/g, " ");
+
 // the biggest jump of the val loss after the first epochs
 const spikeEpoch = (h) => {
   let best = 5;
@@ -230,7 +252,7 @@ add(
 const nTrain = split.train.length, nVal = split.val.length;
 add(
   heading("הקוד והנתונים", HeadingLevel.HEADING_1),
-  li("הרצתי הכל ב-Kaggle על GPU מסוג " + t1.gpu + ", כך שכל זמני האימון נמדדו על אותה מכונה. את ההרצה עושה המחברת kaggle_run.ipynb."),
+  li("הרצתי הכל ב-Kaggle על GPU מסוג " + t1.gpu + ", כך שכל זמני האימון נמדדו על אותה מכונה. המחברת להרצה היא kaggle_run.ipynb."),
   li("הפונקציות המשותפות נמצאות ב-utils: טעינת הנתונים (data.py), המודל (models.py), לולאת האימון (train.py), המדדים והגרפים."),
   table(["קובץ", "משימה"], [
     ["task0_data.py", "הכנת הנתונים"],
@@ -239,6 +261,7 @@ add(
     ["task2_arch.py", "2.1"],
     ["task2_transfer.py", "2.2"],
     ["task2_compare.py", "2.3"],
+    ["task3_breeds.py", "3"],
   ], [3.2, 1.6]),
   para(""),
 
@@ -301,7 +324,7 @@ add(
   images(["task1_cnn/curves.png"], 620),
   caption("איור " + figNo() + ": עקומות ה-loss וה-accuracy באימון ובולידציה. הקו המקווקו הוא ה-epoch שנבחר."),
   li("האימון והולידציה משתפרים יחד, ובסוף הפער ביניהם קטן: accuracy של " + pct(t1h.train_acc[best - 1]) + " באימון ו-" + pct(t1h.val_acc[best - 1]) + " בולידציה. כלומר אין overfitting משמעותי."),
-  li("עד בערך epoch 35 יש בולידציה קפיצות חדות, הגדולה שבהן ב-epoch " + spikeEpoch(t1h) + ". אני חושב שזה בגלל שה-learning rate עדיין גבוה, והסטטיסטיקות של BatchNorm שנשמרו באימון לא מתאימות למשקלות שהשתנו הרבה. לא בדקתי את זה. כשה-learning rate קטן העקומה מתייצבת."),
+  li("עד בערך epoch 35 יש בולידציה קפיצות חדות, הגדולה שבהן ב-epoch " + spikeEpoch(t1h) + ". אני חושב שזה בגלל שה-learning rate עדיין גבוה והרשת משתנה הרבה בין epoch ל-epoch, ו-BatchNorm בבדיקה משתמש בממוצעים שנאספו באימון ועוד לא התייצבו. לא בדקתי את זה. כשה-learning rate קטן העקומה מתייצבת."),
 
   heading("התוצאות על ה-test", HeadingLevel.HEADING_2),
   table(["מדד", "ערך"], [
@@ -372,7 +395,7 @@ add(
   label("3. איך מזהים overfitting מעקומות הלמידה"),
   li("ה-loss באימון ממשיך לרדת עד " + f(en.train_loss, 3) + ", וה-loss בולידציה מפסיק לרדת ומתחיל לעלות."),
   li("ה-accuracy באימון מגיע ל-100%, ובולידציה נשאר בערך " + pct(en.val_acc) + ". זה כמעט אחוז הכלבים בולידציה (" + pct(dogFrac("val")) + "), כלומר הרשת כמעט לא למדה משהו שעובד על תמונות חדשות."),
-  li("ה-loss בולידציה עולה יותר מה-accuracy יורד, כי הרשת נהיית בטוחה מאוד גם בתשובות השגויות."),
+  li("ה-loss בולידציה עולה הרבה גם כשה-accuracy כמעט לא משתנה, כי הרשת נהיית בטוחה מאוד גם בתשובות השגויות."),
 
   label("4. איך אפשר לצמצם את ה-overfitting"),
   li("יותר תמונות אימון. אותה רשת עם " + int(nTrain) + " תמונות ב-1.1 הגיעה ל-" + pct(t1h.val_acc[t1h.best_epoch - 1]) + " בולידציה."),
@@ -427,7 +450,7 @@ add(
   para(""),
   li("בשתיהן AdamW ו-learning rate שיורד ב-cosine. כמו ב-1.1, המשקלות שנבחרו הם מה-epoch עם ה-loss הנמוך בולידציה."),
   li("לשכבות שכבר אומנו נתתי learning rate קטן פי 10, כדי לא להרוס את מה שהן למדו על ImageNet."),
-  li("כשה-backbone קפוא, גם שכבות ה-BatchNorm שלו נשארות במצב eval, כך שהסטטיסטיקות שלהן לא משתנות."),
+  li("כשהרשת קפואה, גם שכבות ה-BatchNorm שלה לא מתעדכנות, כך שהממוצעים שהן שמרו מ-ImageNet נשארים כמו שהם."),
   li("הסתפקתי ב-" + T2_EPOCHS + " epochs במקום 50 כי הרשת מתחילה ממשקלות טובים ומתכנסת מהר. בפועל ה-epoch הטוב ביותר בולידציה היה " + FULL.best_epoch + " בריצה המלאה."),
   images(["task2_full/curves.png"], 620),
   caption("איור " + figNo() + ": עקומות ה-loss וה-accuracy של MobileNetV2 כשכל הרשת מתאמנת."),
@@ -468,7 +491,7 @@ add(
   li("גם זמן האימון קצר יותר: " + minutes(FULL) + " מול " + minutes(CNN) + ". זה מכיוון שצריך פחות epochs, כי זמן ה-epoch כמעט זהה."),
 
   label("3. האם ROC ו-PR הראו הבדלים שלא רואים ב-accuracy"),
-  li("ההבדל בין הרשת שלי ל-MobileNetV2 רואים כבר ב-accuracy. העקומות מראות שהוא לא תלוי בסף: ה-AUC הוא " + f(CNN.roc_auc, 4) + " מול " + f(FULL.roc_auc, 4) + ", כלומר MobileNetV2 גם מדרגת את התמונות כמעט בלי טעויות."),
+  li("ההבדל בין הרשת שלי ל-MobileNetV2 רואים כבר ב-accuracy. העקומות מראות שהוא לא תלוי בסף: ה-AUC הוא " + f(CNN.roc_auc, 4) + " מול " + f(FULL.roc_auc, 4) + ", כלומר MobileNetV2 כמעט תמיד נותנת לכלב ציון גבוה יותר מאשר לחתול."),
   li("בין שתי הריצות של MobileNetV2 ה-accuracy שונה, " + pct(HEAD.accuracy, 2) + " ו-" + pct(FULL.accuracy, 2) + ", אבל ה-AUC כמעט זהה. אני חושב שרוב ההבדל הוא בסף 0.5: בריצה של רק הראש " + HEAD.confusion_matrix[0][1] + " חתולים נקראו כלב, ובריצה המלאה רק " + FULL.confusion_matrix[0][1] + ", והסדר של הציונים כמעט אותו דבר. את זה רואים רק בעקומות."),
   li("ה-AP קרוב ל-1 בכל המודלים, גם כי רוב התמונות הן כלבים. לכן עקומת ה-PR פחות מבדילה כאן בין המודלים מעקומת ה-ROC."),
 
@@ -486,6 +509,107 @@ add(
   li("השכבות הראשונות לומדות דברים כלליים כמו קצוות, צבעים ומרקמים, שמתאימים לכל תמונה."),
   li("השכבות העמוקות לומדות חלקים כמו עיניים, אוזניים, אף ופרווה. ב-ImageNet יש כ-120 גזעי כלבים וכמה סוגי חתולים, אז הרשת כבר למדה בדיוק את ההבדלים שצריך כאן."),
   li("רואים את זה בריצה של רק הראש: שכבה לינארית אחת מעל המאפיינים הקפואים מספיקה ל-" + pct(HEAD.accuracy, 2) + "."),
+);
+
+// ---------------------------------------------------------------- task 3
+
+const P1 = t3.phase1_epochs, EP3 = t3.epochs;
+const lastI = EP3 - 1;
+add(
+  pageBreak(),
+  heading("משימה 3 - סיווג לסוגי חתולים וכלבים", HeadingLevel.HEADING_1),
+
+  heading("3.1 התאמת המודל", HeadingLevel.HEADING_2),
+  li("לקחתי את MobileNetV2 שאימנתי במשימה 2.2 לחתול/כלב והחלפתי רק את השכבה האחרונה: במקום פלט אחד יש 37 פלטים, אחד לכל גזע. שאר הרשת לא השתנתה."),
+  li("ה-loss הוא Cross-Entropy, כי יש יותר משתי מחלקות. את ה-augmentation, ה-batch size והחלוקה השארתי כמו קודם."),
+  li("אימנתי בשני שלבים:"),
+  li(P1 + " epochs שבהם רק השכבה האחרונה לומדת ושאר הרשת קפואה, עם learning rate של 0.001.", 1),
+  li((EP3 - P1) + " epochs שבהם כל הרשת לומדת: 0.001 לשכבה האחרונה ו-0.0001 לשאר, וה-learning rate יורד בהדרגה.", 1),
+  li("הקפאתי בהתחלה כי השכבה החדשה מתחילה ממשקלות אקראיים. אם כל הרשת הייתה לומדת מההתחלה, הטעויות הגדולות של השכבה החדשה היו משנות גם את המשקלות הטובים של שאר הרשת."),
+  li("בחרתי את ה-epoch עם ה-loss הכי נמוך בולידציה, epoch " + t3.best_epoch + "."),
+  li("הרצתי את אותו אימון גם כשמתחילים ממשקלות ImageNet, בלי שלב החתול/כלב, כדי לבדוק אם השלב הזה עוזר."),
+
+  heading("3.2 הערכת ביצועי הסיווג", HeadingLevel.HEADING_2),
+  images(["task3_binary/curves.png"], 620),
+  caption("איור " + figNo() + ": עקומות ה-loss וה-accuracy באימון ובולידציה. הקו המנוקד, אחרי epoch " + P1 + ", הוא המקום שבו שאר הרשת מתחילה ללמוד."),
+  table(["מדד", "macro", "micro"], [
+    ["Accuracy", pct(t3.accuracy, 2), pct(t3.accuracy, 2)],
+    ["Precision", pct(t3.precision_macro, 2), pct(t3.precision_micro, 2)],
+    ["Recall", pct(t3.recall_macro, 2), pct(t3.recall_micro, 2)],
+    ["F1", f(t3.f1_macro, 4), f(t3.f1_micro, 4)],
+    ["ROC-AUC one-vs-rest", f(t3.roc_auc_macro, 4), f(t3.roc_auc_micro, 4)],
+    ["Average Precision one-vs-rest", f(t3.ap_macro, 4), f(t3.ap_micro, 4)],
+  ], [2.8, 1.4, 1.4]),
+  para(""),
+  li("ב-macro מחשבים את המדד לכל גזע ולוקחים ממוצע, וב-micro סופרים את כל התמונות ביחד. כשלכל תמונה יש תווית אחת, Precision, Recall ו-F1 ב-micro יוצאים שווים ל-accuracy."),
+  li("את ROC-AUC ו-AP חישבתי מההסתברויות של ה-softmax: כל גזע בתורו הוא המחלקה החיובית וכל השאר שלילית."),
+  li("על ה-test היו " + t3err + " טעויות מתוך " + int(t3.n_test) + "."),
+  images(["task3_binary/confusion.png"], 620),
+  caption("איור " + figNo() + ": מטריצת הבלבול על ה-test. הצבע הוא החלק של כל גזע שסווג לכל עמודה, והמספרים האדומים הם הטעויות. גזעי החתולים מתחילים באות גדולה."),
+  label("חמשת הגזעים עם ה-F1 הנמוך ביותר"),
+  table(["גזע", "Precision", "Recall", "F1", "תמונות ב-test"],
+    t3.lowest_f1.map((c) => [sp(c.class), pct(c.precision), pct(c.recall), f(c.f1, 3), String(c.n_test)]),
+    [2.8, 1.2, 1.2, 1.0, 1.3]),
+  para(""),
+  table(["", "ערך"], [
+    ["זמן אימון של " + EP3 + " epochs, כולל ולידציה", f(t3.train_time_s / 60, 1) + " דקות"],
+    ["זיכרון GPU מקסימלי", f(t3.peak_gpu_mem_mb, 0) + " MB"],
+  ], [3.6, 1.6]),
+  para(""),
+  images(["task3_binary/mistakes.png"], 620),
+  caption("איור " + figNo() + ": 12 הטעויות שבהן הרשת הייתה הכי בטוחה. מעל כל תמונה הגזע האמיתי, הגזע שנחזה וההסתברות שהרשת נתנה לו."),
+
+  heading("השוואה: התחלה מחתול/כלב או מ-ImageNet", HeadingLevel.HEADING_2),
+  table(["", "מהמשקלות של חתול/כלב", "ממשקלות ImageNet"], [
+    ["Accuracy על ה-test", pct(t3.accuracy, 2), pct(t3i.accuracy, 2)],
+    ["F1 macro", f(t3.f1_macro, 4), f(t3i.f1_macro, 4)],
+    ["ROC-AUC macro", f(t3.roc_auc_macro, 4), f(t3i.roc_auc_macro, 4)],
+    ["AP macro", f(t3.ap_macro, 4), f(t3i.ap_macro, 4)],
+    ["ולידציה אחרי epoch 1", pct(t3.val_acc_epoch1), pct(t3i.val_acc_epoch1)],
+    ["ולידציה בסוף שלב 1", pct(t3h.val_acc[P1 - 1]), pct(t3ih.val_acc[P1 - 1])],
+    ["epoch שנבחר", String(t3.best_epoch), String(t3i.best_epoch)],
+  ], [2.6, 2.2, 2.0]),
+  para(""),
+  images(["task3_compare/start_compare.png"], 620),
+  caption("איור " + figNo() + ": ה-loss וה-accuracy בולידציה בשתי נקודות ההתחלה. הקו המנוקד, אחרי epoch " + P1 + ", הוא המקום שבו שאר הרשת מתחילה ללמוד."),
+  li("בסוף שתי ההתחלות מגיעות כמעט לאותה תוצאה. בשלב הראשון, כששאר הרשת קפואה, ההתחלה מ-ImageNet טובה הרבה יותר."),
+);
+
+const conf = t3.most_confused;
+const pairTxt = (c) => sp(c.true) + " שסווג כ-" + sp(c.pred) + ": " + c.count + " פעמים";
+add(
+  heading("שאלות", HeadingLevel.HEADING_2),
+
+  label("1. רמת הקושי לעומת הסיווג הבינארי"),
+  li("הסיווג ל-37 גזעים קשה הרבה יותר: accuracy של " + pct(t3.accuracy, 1) + " מול " + pct(FULL.accuracy, 1) + " בחתול/כלב, ו-" + t3err + " טעויות במקום " + errors(FULL) + ", עם אותה רשת."),
+  li("ניחוש אקראי נותן כאן בערך 2.7%, ובבינארי 50%. ההבדלים בין גזעים קטנים בהרבה מההבדל בין חתול לכלב, ולכל גזע יש רק כ-80 תמונות אימון, לעומת כ-1000 חתולים וכ-2000 כלבים."),
+
+  label("2. בין אילו גזעים נצפו הכי הרבה טעויות"),
+  ...conf.slice(0, 5).map((c) => li(pairTxt(c))),
+  li("רק " + t3cross + " מתוך " + t3err + " הטעויות הן בין חתול לכלב. כמעט כל הטעויות הן בין גזע לגזע מאותו מין."),
+
+  label("3. מאפיינים חזותיים משותפים שמסבירים את הטעויות"),
+  li("american pit bull terrier, staffordshire bull terrier ו-american bulldog: שלושתם כלבים שריריים עם פרווה קצרה וראש גדול ועגול, והרבה מהם לבנים או חומים. בתמונות של הטעויות קשה להבדיל ביניהם גם כשמסתכלים בעין."),
+  li("Birman ו-Ragdoll: שני חתולים פרוותיים ובהירים, עם פנים כהות ועיניים כחולות. הם נראים כמעט אותו דבר."),
+  li("Egyptian Mau, Bengal ו-Maine Coon: חתולים עם כתמים או פסים על הפרווה, בצבעים דומים של חום ואפור."),
+  li("basset hound ו-beagle: לשניהם אותם צבעים, לבן, חום ושחור, ואוזניים ארוכות שנופלות למטה. ל-basset hound יש רגליים קצרות מאוד, אבל כשרואים בתמונה רק את הפנים אי אפשר לדעת את זה."),
+  li("בכל 12 הטעויות באיור הרשת הייתה בטוחה כמעט ב-100% בתשובה הלא נכונה."),
+
+  label("4. ההבדל בעקומות הלמידה בין הסיווג הבינארי ל-37 מחלקות"),
+  li("בבינארי ה-accuracy בולידציה היה " + pct(FULL.val_acc_epoch1) + " כבר אחרי epoch אחד. כאן הוא התחיל ב-" + pct(t3.val_acc_epoch1) + " ועלה לאט עד " + pct(t3.best_val_acc) + "."),
+  li("רואים קפיצה ברורה בתחילת השלב השני, כששאר הרשת מתחילה ללמוד: השכבה האחרונה לבד לא מספיקה, וצריך לשנות גם את המאפיינים."),
+  li("הפער בין האימון לולידציה גדול יותר: בסוף " + pct(t3h.train_acc[lastI]) + " באימון מול " + pct(t3h.val_acc[lastI]) + " בולידציה, לעומת פער של פחות מאחוז בבינארי. עם כ-80 תמונות לגזע יש כאן קצת overfitting."),
+
+  label("5. איך מאפיינים מהסיווג הבינארי עשויים לעזור בהבחנה בין גזעים"),
+  li("בניסוי זה לא עזר: ההתחלה ממשקלות חתול/כלב הגיעה ל-" + pct(t3.accuracy, 2) + " וההתחלה ישר מ-ImageNet ל-" + pct(t3i.accuracy, 2) + ", כמעט אותו דבר."),
+  li("בשלב הראשון, כששאר הרשת קפואה, ההתחלה מחתול/כלב הייתה אפילו גרועה יותר: " + pct(t3h.val_acc[P1 - 1]) + " מול " + pct(t3ih.val_acc[P1 - 1]) + " בולידציה. אני חושב שבאימון לחתול/כלב הרשת למדה להתעלם מההבדלים בין גזעים של אותו מין, כי הם לא עזרו לה, ולכן המאפיינים הקפואים פחות מתאימים לגזעים. אחרי שכל הרשת התחילה ללמוד הפער נעלם."),
+  li("מה שכן נשאר מהסיווג הבינארי הוא ההפרדה בין חתול לכלב: רק " + t3cross + " טעויות הן בין המינים. אבל גם בהתחלה מ-ImageNet היו רק " + t3icross + " טעויות כאלה, כך שאת זה ImageNet כבר נותנת לבד."),
+
+  label("6. אילו מאפיינים נוספים הרשת צריכה ללמוד"),
+  li("פרטים קטנים בפנים: צורת האוזניים והגודל שלהן, כמה ארוך ורחב האף, וצורת העיניים."),
+  li("איך הפרווה נראית: ארוכה או קצרה, חלקה או מתולתלת, ואם יש עליה כתמים או פסים. אצל חתולים כמו Birman ו-Ragdoll ההבדל הוא בפרטים קטנים כאלה."),
+  li("צורת הגוף, למשל כמה ארוכות הרגליים ביחס לגוף. זה מה שמבדיל בין basset hound ל-beagle."),
+  li("הפרטים האלה קטנים, ובתמונה של 224×224 הם תופסים מעט פיקסלים. אני חושב שתמונות גדולות יותר ויותר תמונות לכל גזע היו עוזרים, וגם augmentation שלא חותך את הראש מהתמונה."),
 );
 
 // ---------------------------------------------------------------- document

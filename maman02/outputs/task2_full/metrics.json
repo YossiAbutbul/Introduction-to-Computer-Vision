@@ -21,7 +21,7 @@
  "flops": 598991104,
  "best_epoch": 5,
  "epochs": 15,
- "train_time_s": 202.88787961006165,
+ "train_time_s": 221.2674582004547,
  "peak_gpu_mem_mb": 2508.47607421875,
  "gpu": "Tesla T4"
 }

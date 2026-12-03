@@ -1,0 +1,116 @@
+{
+ "accuracy": 0.8980648678113927,
+ "precision_macro": 0.9038341592556292,
+ "recall_macro": 0.8979109204814554,
+ "f1_macro": 0.8968072424042642,
+ "roc_auc_macro": 0.9979398417440721,
+ "ap_macro": 0.9520340863256695,
+ "precision_micro": 0.8980648678113927,
+ "recall_micro": 0.8980648678113927,
+ "f1_micro": 0.8980648678113927,
+ "roc_auc_micro": 0.998266008220658,
+ "ap_micro": 0.960578600593656,
+ "n_test": 3669,
+ "lowest_f1": [
+  {
+   "class": "american_pit_bull_terrier",
+   "precision": 0.7761194029850746,
+   "recall": 0.52,
+   "f1": 0.6227544910179641,
+   "ap": 0.7476690869658944,
+   "n_test": 100
+  },
+  {
+   "class": "staffordshire_bull_terrier",
+   "precision": 0.5689655172413793,
+   "recall": 0.7415730337078652,
+   "f1": 0.6439024390243903,
+   "ap": 0.7563889099345888,
+   "n_test": 89
+  },
+  {
+   "class": "Birman",
+   "precision": 0.8611111111111112,
+   "recall": 0.62,
+   "f1": 0.7209302325581395,
+   "ap": 0.8417568397003389,
+   "n_test": 100
+  },
+  {
+   "class": "Ragdoll",
+   "precision": 0.6474820143884892,
+   "recall": 0.9,
+   "f1": 0.7531380753138075,
+   "ap": 0.8476319857586219,
+   "n_test": 100
+  },
+  {
+   "class": "Maine_Coon",
+   "precision": 0.8987341772151899,
+   "recall": 0.71,
+   "f1": 0.7932960893854749,
+   "ap": 0.8877126525960354,
+   "n_test": 100
+  }
+ ],
+ "most_confused": [
+  {
+   "true": "american_pit_bull_terrier",
+   "pred": "staffordshire_bull_terrier",
+   "count": 32
+  },
+  {
+   "true": "Birman",
+   "pred": "Ragdoll",
+   "count": 26
+  },
+  {
+   "true": "basset_hound",
+   "pred": "beagle",
+   "count": 13
+  },
+  {
+   "true": "Maine_Coon",
+   "pred": "Bengal",
+   "count": 12
+  },
+  {
+   "true": "Maine_Coon",
+   "pred": "Ragdoll",
+   "count": 11
+  },
+  {
+   "true": "Birman",
+   "pred": "Siamese",
+   "count": 11
+  },
+  {
+   "true": "staffordshire_bull_terrier",
+   "pred": "american_pit_bull_terrier",
+   "count": 10
+  },
+  {
+   "true": "Egyptian_Mau",
+   "pred": "Bengal",
+   "count": 10
+  },
+  {
+   "true": "Russian_Blue",
+   "pred": "Bombay",
+   "count": 9
+  },
+  {
+   "true": "american_pit_bull_terrier",
+   "pred": "american_bulldog",
+   "count": 9
+  }
+ ],
+ "best_epoch": 9,
+ "epochs": 20,
+ "phase1_epochs": 5,
+ "train_time_s": 280.3739309310913,
+ "peak_gpu_mem_mb": 2511.98828125,
+ "gpu": "Tesla T4",
+ "val_acc_epoch1": 0.8722826086956522,
+ "best_val_acc": 0.9184782608695652
+}

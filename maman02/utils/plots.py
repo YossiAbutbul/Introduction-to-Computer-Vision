@@ -86,7 +86,7 @@ def roc_pr(curves, path_roc, path_pr):
 
 
 def confusion_big(cm, names, path, title=""):
-    """Confusion matrix of many classes. Colour = fraction of the true class,
+    """Confusion matrix of many classes. Color = fraction of the true class,
     numbers are shown only off the diagonal (the mistakes)."""
     cm = np.asarray(cm)
     frac = cm / np.maximum(cm.sum(1, keepdims=True), 1)

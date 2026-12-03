@@ -32,7 +32,7 @@ def layer_outputs(model):
         total += y.numel()
     hooks = [m.register_forward_hook(hook) for m in model.modules() if not list(m.children())]
     model.train()
-    model(torch.zeros(2, 3, 224, 224))   # 2 images, BatchNorm needs more than 1 in train mode
+    model(torch.zeros(2, 3, 224, 224))   # 2 images, divided by 2 below
     for h in hooks:
         h.remove()
     return total // 2
@@ -102,7 +102,7 @@ def main():
         "last_feature_map": f"{last[2]}x{last[3]}x{last[1]}",
         "downsampling_blocks": [r["index"] for r in rows if r["stride"] == 2],
         "flops_imagenet_head": count_flops(net),
-        # the version used in tasks 2.2-2.3: one logit instead of 1000 classes
+        # the cat/dog version: one logit instead of 1000 classes
         "params_finetuned": count_params(PretrainedMobileNet(n_out=1, pretrained=False)),
         "flops_finetuned": count_flops(PretrainedMobileNet(n_out=1, pretrained=False)),
         "params_my_cnn": count_params(PetCNN(n_out=1)),
